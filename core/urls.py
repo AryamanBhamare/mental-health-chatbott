@@ -25,3 +25,8 @@ urlpatterns = [
     path('auth/',include('user.urls')),
     path('chat/',include('chats.urls')),
 ]+ static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+
+admin.site.site_header = "ChatBot Admin"
+admin.site.site_title = "ChatBot Admin Portal"
+admin.site.index_title = "Welcome to ChatBot Portal"

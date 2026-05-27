@@ -1,0 +1,15 @@
+```plantuml
+@startuml
+
+component "ERP Module" as ERP
+
+' You can add internal components, modules, or
+' relationships here to expand the diagram.
+' Example:
+component "Sales" as Sales
+component "Inventory" as Inventory
+ERP --> Sales
+ERP --> Inventory
+
+@enduml
+```

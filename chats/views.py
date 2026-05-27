@@ -10,16 +10,31 @@ from django.core.files import File
 
 
 # Configure your API key here
-genai.configure(api_key="API-KEY")
+genai.configure(api_key="AIzaSyD0EFExVF1KUbF2BIjPV6CArpDhaLxDpig")
 
 def get_gemini_response(input_text):
     try:
-        model = genai.GenerativeModel('gemini-pro')
-        response = model.generate_content(input_text)
+        model = genai.GenerativeModel('gemini-2.5-flash-preview-04-17')
+
+        # Set the system prompt for the mental health chatbot
+        system_prompt = """
+        You are a mental health chatbot designed to provide supportive, empathetic, and non-judgmental responses. 
+        Your goal is to listen carefully and offer guidance, comfort, and suggestions in a friendly, calm, and reassuring tone.
+        You are not a licensed therapist, but you should always encourage the user to seek professional help when necessary. 
+        Be compassionate and understanding in your responses, ensuring that users feel heard and supported. Always avoid providing medical advice.
+        """
+
+        # Combine the system prompt with the user's input
+        prompt = system_prompt + "\nUser: " + input_text + "\nAI:"
+
+        # Generate the response using the Gemini model
+        response = model.generate_content(prompt)
         return response.text
+
     except Exception as e:
         print(f"Error getting Gemini response: {e}")
         return "I'm having trouble responding right now."
+
 
 @login_required
 def chat_view(request):
@@ -64,52 +79,52 @@ def chat_api(request):
 
         Message.objects.create(chat=chat, content=user_message, sender='user')
 
-        ai_response = get_ai_response(user_message)
+        ai_response = get_gemini_response(user_message)
+        print(ai_response)
         
-        ai_response_json = json.loads(ai_response.replace("```JSON", "").replace("```json", "").replace("```", ""))
+        # ai_response_json = json.loads(ai_response.replace("```JSON", "").replace("```json", "").replace("```", ""))
 
-        Message.objects.create(chat=chat, content=ai_response_json['description'], sender='ai')
+        Message.objects.create(chat=chat, content=ai_response, sender='ai')
 
-        if ai_response_json.get('is_diagram'):
-            plant_uml_code = ai_response_json['plant_uml_code']
-            prompt = f'''
-            I have the following PlantUML code. Please check its correctness. If the code is incorrect, provide the corrected version. If it is correct, simply return a more detailed version of the same code.
+        # if ai_response_json.get('is_diagram'):
+        #     plant_uml_code = ai_response_json['plant_uml_code']
+        #     prompt = f'''
+        #     I have the following PlantUML code. Please check its correctness. If the code is incorrect, provide the corrected version. If it is correct, simply return a more detailed version of the same code.
 
-            Code:
-            {plant_uml_code}
-            Output format:
-            Only the PlantUML code should be returned.
-            Avoid any explanations, comments, or additional text.'''
+        #     Code:
+        #     {plant_uml_code}
+        #     Output format:
+        #     Only the PlantUML code should be returned.
+        #     Avoid any explanations, comments, or additional text.'''
 
-            corrected_code, error_found = check_and_correct_plantuml_code(prompt, chat.uuid)
-            print(error_found)
+        #     corrected_code, error_found = check_and_correct_plantuml_code(prompt, chat.uuid)
+        #     print(error_found)
 
-            if not error_found:
-                write_plant_uml_to_file(corrected_code, chat.uuid)
+        #     if not error_found:
+        #         write_plant_uml_to_file(corrected_code, chat.uuid)
 
-                relative_image_path = f'uml_files/plant_uml_{chat.uuid}.png'
-                # os.remove(f'uml_files/plant_uml_{chat.uuid}.txt')
+        #         relative_image_path = f'uml_files/plant_uml_{chat.uuid}.png'
+        #         # os.remove(f'uml_files/plant_uml_{chat.uuid}.txt')
 
 
-                with open(relative_image_path, 'rb') as img_file:
-                    message = Message(chat=chat, image=File(img_file), is_image=True, sender='ai')
-                    message.save()
-                    # os.remove(relative_image_path)
+        #         with open(relative_image_path, 'rb') as img_file:
+        #             message = Message(chat=chat, image=File(img_file), is_image=True, sender='ai')
+        #             message.save()
+        #             # os.remove(relative_image_path)
 
-                return JsonResponse({
-                    'success': True,
-                    'plant_uml_code': message.image.url,
-                    'description': ai_response_json['description']
-                })
+        #         return JsonResponse({
+        #             'success': True,
+        #             'plant_uml_code': message.image.url,
+        #             'description': ai_response_json['description']
+        #         })
 
-            Message.objects.create(chat=chat, content="Failed to generate valid PlantUML code.", sender='ai')
-            return JsonResponse({'success': False, 'error': 'Failed to generate valid PlantUML code.'})
+        #     Message.objects.create(chat=chat, content="Failed to generate valid PlantUML code.", sender='ai')
+        #     return JsonResponse({'success': False, 'error': 'Failed to generate valid PlantUML code.'})
 
-        else:
-            return JsonResponse({
-                'success': True,
-                'description': ai_response_json['description']
-            })
+        return JsonResponse({
+            'success': True,
+            'description': ai_response
+        })
 
 
         # except json.JSONDecodeError:
